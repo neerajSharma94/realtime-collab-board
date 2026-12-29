@@ -1,0 +1,90 @@
+# Corkloom full stack: Postgres + Redis + two sync/API instances behind nginx.
+#   docker compose up --build        -> http://localhost:3300 (demo data auto-seeded)
+#   docker compose up -d postgres redis   (infrastructure only, for `npm run dev`)
+name: rcb
+
+x-server: &server
+  build:
+    context: .
+    dockerfile: apps/server/Dockerfile
+  image: rcb-server
+  restart: unless-stopped
+  depends_on:
+    postgres: { condition: service_healthy }
+    redis: { condition: service_healthy }
+  mem_limit: 256m
+  healthcheck:
+    test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1:$$PORT/api/health || exit 1']
+    interval: 10s
+    timeout: 3s
+    retries: 5
+
+x-server-env: &server-env
+  NODE_ENV: production
+  DATABASE_URL: postgres://corkloom:corkloom@postgres:5432/corkloom
+  REDIS_URL: redis://redis:6379
+  ALLOWED_ORIGINS: http://localhost:3300,http://127.0.0.1:3300
+  SEED_DEMO: 'true'
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: rcb-postgres
+    environment:
+      POSTGRES_USER: corkloom
+      POSTGRES_PASSWORD: corkloom
+      POSTGRES_DB: corkloom
+    ports: ['5435:5432']
+    volumes: ['rcb-pgdata:/var/lib/postgresql/data']
+    mem_limit: 384m
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U corkloom']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    container_name: rcb-redis
+    command: ['redis-server', '--save', '', '--appendonly', 'no', '--maxmemory', '48mb']
+    ports: ['6381:6379']
+    mem_limit: 96m
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  server-1:
+    <<: *server
+    container_name: rcb-server-1
+    environment:
+      <<: *server-env
+      PORT: '8300'
+      INSTANCE_ID: server-1
+    ports: ['8300:8300']
+
+  server-2:
+    <<: *server
+    container_name: rcb-server-2
+    environment:
+      <<: *server-env
+      PORT: '8301'
+      INSTANCE_ID: server-2
+    ports: ['8301:8301']
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    image: rcb-web
+    container_name: rcb-web
+    restart: unless-stopped
+    depends_on:
+      server-1: { condition: service_healthy }
+      server-2: { condition: service_healthy }
+    ports: ['3300:80']
+    mem_limit: 64m
+
+volumes:
+  rcb-pgdata:
