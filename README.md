@@ -2,7 +2,9 @@
 
 **A multiplayer workspace where a kanban board and an infinite whiteboard share one conflict-free document.** Plan in columns, sketch on the canvas and see everyone's cursors live. Keep working offline and merge cleanly when you reconnect.
 
+[![Live demo](https://img.shields.io/badge/live_demo-open_in_browser-E8622C)](https://neerajsharma94.github.io/realtime-collab-board/)
 [![CI](https://github.com/neerajSharma94/realtime-collab-board/actions/workflows/ci.yml/badge.svg)](https://github.com/neerajSharma94/realtime-collab-board/actions/workflows/ci.yml)
+[![Pages](https://github.com/neerajSharma94/realtime-collab-board/actions/workflows/pages.yml/badge.svg)](https://github.com/neerajSharma94/realtime-collab-board/actions/workflows/pages.yml)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
@@ -10,10 +12,13 @@
 
 <sub>Two separate browser sessions (Ava on the left, Leo on the right) editing one board. Recorded with Playwright from the seeded demo.</sub>
 
+> **[Try the live demo →](https://neerajsharma94.github.io/realtime-collab-board/)** No sign-up and no server: it runs entirely in your browser with the sample workspace. Open it in two tabs to see real-time sync. [What the demo simulates](#live-demo)
+
 ---
 
 ## Contents
 
+- [Live demo](#live-demo)
 - [Features](#features)
 - [Screenshots](#screenshots)
 - [Architecture](#architecture)
@@ -24,6 +29,26 @@
 - [Testing](#testing)
 - [Performance](#performance)
 - [Project layout](#project-layout)
+
+## Live demo
+
+**[neerajsharma94.github.io/realtime-collab-board/](https://neerajsharma94.github.io/realtime-collab-board/)** is a static build of the same web app (`VITE_DEMO=1`), hosted on GitHub Pages. You're signed in as Ava, the workspace owner. Use the banner to switch to Leo, Mia or Sam (a read-only viewer), pause the simulated teammates, or reset the data.
+
+**Open it in two tabs to see real-time sync.** Edits, cursors and presence move between tabs straight away, and the Work offline toggle shows local edits merging when you reconnect.
+
+**What the demo simulates.** There is no backend, so some parts are real and some are stand-ins:
+
+- **Real, the same code as the full app:** the React UI, the Yjs document model and every board operation (`packages/shared`), per-user undo, the `y-indexeddb` offline replica, the y-protocols sync and awareness messages, restore by CRDT diff, the activity feed derived from CRDT changes (the server's tracker, moved to `packages/shared`), templates, JSON/PNG export, the command palette and the mobile layout.
+- **Mocked in the browser:**
+  - The REST API is answered by a fetch adapter (`apps/web/src/demo`) with the server's routes, status codes and role checks, backed by `localStorage`.
+  - Each board's "server copy" lives in IndexedDB.
+  - Sync runs over `BroadcastChannel` instead of a WebSocket, so it only reaches tabs of the same browser.
+  - Notifications use the same channel instead of Server-Sent Events.
+  - Sign-in is a local demo session (no Argon2, no cookies).
+- **Simulated teammates:** Leo and Mia are scripted bots. Each is a separate Yjs peer with its own document and awareness, so they move cursors, drag cards and add the odd sticky through the same sync path as a second tab, and your undo never touches their edits. One of them @mentions you once, so you can see a live notification.
+- **Not exercised at all:** Postgres, Redis, the two-instance setup behind nginx, WebSocket upgrade auth, server-side dropping of viewer writes, and online counts. Autosave snapshots run every 3 minutes instead of 10. To see those parts, run the full stack ([Quick start](#quick-start)).
+
+Your changes stay in this browser (IndexedDB and `localStorage`) until you choose **Reset demo data**.
 
 ## Features
 
@@ -218,15 +243,17 @@ The integration suite runs this exact topology in-process (`apps/server/test/sca
 | **Unit** (`packages/shared`, Vitest) | fractional indexing, kanban and whiteboard doc operations, concurrent-move convergence, restore-by-diff, per-user undo, geometry and hit-testing, mentions | 42 |
 | **Integration** (`apps/server`, Vitest against real Postgres + Redis) | auth and sessions, WS upgrade auth (401/403/404, bad Origin), viewer writes dropped, awareness spoofing rejected, role change kicks sockets, persistence round-trip across restart, compaction, two clients converging, **two server instances** sharing a room through Redis, SSE notifications, activity coalescing, version restore | 33 |
 | **End-to-end** (Playwright, Chromium) | login; **two browser contexts** concurrently editing kanban (inserts, rename, keyboard drag), card details (checklist + simultaneous typing in one description) and whiteboard shapes; **offline → online merge** with concurrent edits on both sides, then a reload from the server; viewer read-only enforcement including a doctored client | 9 |
+| **Demo smoke** (Playwright against `vite preview` of the static demo build) | boots signed in under the Pages base path, deep-link reload, two tabs syncing over BroadcastChannel, offline merge, version restore, comments and activity, the simulated teammates, viewer read-only mode, reset; fails on any console error | 7 |
 
 ```bash
 npm run lint && npm run typecheck
 npm run test:unit
 npm run db:up && npm run test:integration   # uses database corkloom_test and Redis db 1
 npx playwright install chromium && npm run test:e2e
+npm run test:demo                            # static demo build, no database needed
 ```
 
-CI (GitHub Actions) runs lint, typecheck, unit, integration (Postgres and Redis service containers), build, Playwright e2e and a Docker job. The Docker job builds both images, boots the two-instance stack and smoke-tests through nginx.
+CI (GitHub Actions) runs lint, typecheck, unit, integration (Postgres and Redis service containers), build, Playwright e2e, the demo smoke test and a Docker job. A separate Pages workflow builds the demo, smoke-tests it and deploys it. The Docker job builds both images, boots the two-instance stack and smoke-tests through nginx.
 
 ## Performance
 
@@ -250,9 +277,10 @@ apps/
     test/            integration tests (real Postgres + Redis, two-instance test)
   web/               React 19 + Vite client
     src/lib/collab/  BoardSession (Y.Doc + IndexedDB + WebSocket + UndoManager), hooks
+    src/demo/        static demo only: in-browser API, BroadcastChannel sync, scripted teammates
     src/features/    kanban, whiteboard (canvas renderer, spatial index), presence, history...
 packages/
-  shared/            doc schema + operations, fractional indexing, geometry, zod schemas
+  shared/            doc schema + operations, fractional indexing, geometry, zod schemas, demo seed data
 e2e/                 Playwright specs (multi-context collaboration, offline merge)
 docker-compose.yml   Postgres, Redis, server-1, server-2, nginx
 ```
