@@ -31,15 +31,15 @@ function Loom() {
         </g>
       ))}
       <g transform="translate(250 150)">
-        <path d="M0 0l0 20l5-5l4 9l3-1.5l-4-9l7 0z" fill="#0F8B8D" stroke="#fff" strokeWidth="1.5" />
-        <rect x="12" y="20" width="44" height="18" rx="9" fill="#0F8B8D" />
+        <path d="M0 0l0 20l5-5l4 9l3-1.5l-4-9l7 0z" fill="#1C7ED6" stroke="#fff" strokeWidth="1.5" />
+        <rect x="12" y="20" width="44" height="18" rx="9" fill="#1C7ED6" />
         <text x="34" y="32.5" textAnchor="middle" fontSize="10" fontWeight="600" fill="#fff" fontFamily="Instrument Sans Variable, sans-serif">
           Leo
         </text>
       </g>
       <g transform="translate(110 70)">
-        <path d="M0 0l0 20l5-5l4 9l3-1.5l-4-9l7 0z" fill="#7B5CD6" stroke="#fff" strokeWidth="1.5" />
-        <rect x="12" y="20" width="44" height="18" rx="9" fill="#7B5CD6" />
+        <path d="M0 0l0 20l5-5l4 9l3-1.5l-4-9l7 0z" fill="#0F8B8D" stroke="#fff" strokeWidth="1.5" />
+        <rect x="12" y="20" width="44" height="18" rx="9" fill="#0F8B8D" />
         <text x="34" y="32.5" textAnchor="middle" fontSize="10" fontWeight="600" fill="#fff" fontFamily="Instrument Sans Variable, sans-serif">
           Mia
         </text>

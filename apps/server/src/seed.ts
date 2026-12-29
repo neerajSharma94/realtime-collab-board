@@ -4,6 +4,7 @@ import {
   addCard,
   addShape,
   applyTemplate,
+  getCardsMap,
   getColumns,
   getLabels,
   setCommentCount,
@@ -19,10 +20,11 @@ import type { Persistence } from './sync/persistence.js';
 /** Fictional demo company and people. */
 export const DEMO_PASSWORD = 'corkloom-demo';
 export const DEMO_USERS = [
-  { key: 'ava', name: 'Ava Lindqvist', email: 'ava@example.com', role: 'owner' },
-  { key: 'leo', name: 'Leo Okafor', email: 'leo@example.com', role: 'editor' },
-  { key: 'mia', name: 'Mia Tanaka', email: 'mia@example.com', role: 'editor' },
-  { key: 'sam', name: 'Sam Rivera', email: 'sam@example.com', role: 'viewer' },
+  // Fixed ids keep demo data stable and give each person a distinct presence colour.
+  { key: 'ava', id: '5ceeed9b-525b-4739-a88b-86ed81e765d2', name: 'Ava Lindqvist', email: 'ava@example.com', role: 'owner' },
+  { key: 'leo', id: '0ff3a953-f186-4a3e-adee-279ed3ec2114', name: 'Leo Okafor', email: 'leo@example.com', role: 'editor' },
+  { key: 'mia', id: '42118938-3918-4bc9-a61d-0fc7b4a8e173', name: 'Mia Tanaka', email: 'mia@example.com', role: 'editor' },
+  { key: 'sam', id: '86c4d598-fe70-42c5-b056-7bb64c776ba4', name: 'Sam Rivera', email: 'sam@example.com', role: 'viewer' },
 ] as const;
 type Key = (typeof DEMO_USERS)[number]['key'];
 
@@ -165,8 +167,8 @@ export async function seedDemo(pool: Pool, persistence: Persistence, log?: Pick<
     const u = {} as Record<Key, string>;
     for (const d of DEMO_USERS) {
       const { rows } = await db.query<{ id: string }>(
-        'insert into users (email, name, handle, password_hash) values ($1, $2, $3, $4) returning id',
-        [d.email, d.name, d.key, passwordHash],
+        'insert into users (id, email, name, handle, password_hash) values ($1, $2, $3, $4, $5) returning id',
+        [d.id, d.email, d.name, d.key, passwordHash],
       );
       u[d.key] = rows[0]!.id;
     }
@@ -180,7 +182,7 @@ export async function seedDemo(pool: Pool, persistence: Persistence, log?: Pick<
     await db.query("insert into workspace_members (workspace_id, user_id, role) values ($1, $2, 'owner')", [personal.rows[0]!.id, u.leo]);
 
     const boards: { name: string; description: string; template: TemplateId; build: (doc: Y.Doc) => unknown; ageHours: number }[] = [
-      { name: 'Launch v2.0', description: 'Sprint board for the v2.0 release of the trip planner.', template: 'sprint', build: (d) => launchBoard(d, u), ageHours: 1 },
+      { name: 'Launch v2.0', description: 'Sprint board for the v2.0 release of the trip planner.', template: 'sprint', build: (d) => launchBoard(d, u), ageHours: 18 },
       { name: 'Q1 roadmap', description: 'Now / Next / Later for the first quarter.', template: 'roadmap', build: (d) => roadmapBoard(d, u), ageHours: 20 },
       { name: 'Sprint 14 retro', description: 'What went well and what we will change.', template: 'retro', build: (d) => retroBoard(d, u), ageHours: 50 },
     ];
@@ -190,6 +192,11 @@ export async function seedDemo(pool: Pool, persistence: Persistence, log?: Pick<
     for (const b of boards) {
       const doc = new Y.Doc();
       const result = b.build(doc) as { checkout?: string } | undefined;
+      // Spread card creation times over the board's lifetime.
+      let i = 0;
+      getCardsMap(doc).forEach((card) => {
+        card.set('createdAt', new Date(Date.now() - Math.max(1, b.ageHours - i++ * 2) * 3_600_000).toISOString());
+      });
       const { rows } = await db.query<{ id: string }>(
         `insert into boards (workspace_id, name, description, template, created_by, created_at, updated_at)
          values ($1, $2, $3, $4, $5, now() - make_interval(hours => $6), now() - make_interval(hours => $6)) returning id`,
@@ -227,16 +234,20 @@ export async function seedDemo(pool: Pool, persistence: Persistence, log?: Pick<
           [u[m as Key], launchId, checkoutCardId, u[by], `on “Redesign booking checkout”: ${body}`, minsAgo],
         );
       }
-      await db.query(
-        "insert into activity (board_id, actor_id, type, payload, created_at) values ($1, $2, 'comment.created', $3, now() - make_interval(mins => $4))",
-        [launchId, u[by], JSON.stringify({ cardId: checkoutCardId, title: 'Redesign booking checkout', preview: body.slice(0, 120) }), minsAgo],
-      );
     }
     const feed: [Key, string, Record<string, unknown>, number][] = [
+      ...comments.map(([by, body, , minsAgo]): [Key, string, Record<string, unknown>, number] => [
+        by,
+        'comment.created',
+        { cardId: checkoutCardId, title: 'Redesign booking checkout', preview: body.slice(0, 120) },
+        minsAgo,
+      ]),
       ['leo', 'card.moved', { title: 'Saved places: sync across devices', from: 'In progress', to: 'Review' }, 40],
       ['mia', 'card.created', { title: 'Audit colour contrast on map pins', column: 'Backlog' }, 33],
       ['leo', 'card.moved', { title: 'Rate-limit the search API', from: 'Review', to: 'Shipped' }, 12],
     ];
+    // Insert oldest first so id order (used for paging) matches time order.
+    feed.sort((a, b) => b[3] - a[3]);
     for (const [by, type, payload, minsAgo] of feed) {
       await db.query('insert into activity (board_id, actor_id, type, payload, created_at) values ($1, $2, $3, $4, now() - make_interval(mins => $5))', [
         launchId,

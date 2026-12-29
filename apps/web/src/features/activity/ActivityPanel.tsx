@@ -80,7 +80,7 @@ export function ActivityPanel() {
   const { data, isPending } = useQuery({ queryKey: qk.activity(boardId), queryFn: () => api.activity(boardId), refetchInterval: 5000 });
   return (
     <div className="flex h-full flex-col">
-      <div className="flex items-center gap-2 border-b border-line px-4 py-3">
+      <div className="flex items-center gap-2 border-b border-line py-3 pl-4 pr-11">
         <ActivityIcon className="size-4 text-thread" />
         <h2 className="font-display text-[15px] font-semibold">Activity</h2>
         <span className="ml-auto text-[11px] text-muted">Updates live</span>

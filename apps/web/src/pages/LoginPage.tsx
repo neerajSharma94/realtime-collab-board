@@ -10,9 +10,9 @@ import { api, qk } from '../lib/api';
 import { AuthLayout } from './AuthLayout';
 
 const DEMO = [
-  { name: 'Ava Lindqvist', email: 'ava@example.com', role: 'Owner', color: '#E0A100' },
-  { name: 'Leo Okafor', email: 'leo@example.com', role: 'Editor', color: '#0F8B8D' },
-  { name: 'Sam Rivera', email: 'sam@example.com', role: 'Viewer', color: '#7B5CD6' },
+  { name: 'Ava Lindqvist', email: 'ava@example.com', role: 'Owner', color: '#7B5CD6' },
+  { name: 'Leo Okafor', email: 'leo@example.com', role: 'Editor', color: '#1C7ED6' },
+  { name: 'Sam Rivera', email: 'sam@example.com', role: 'Viewer', color: '#E0A100' },
 ];
 export const DEMO_PASSWORD = 'corkloom-demo';
 
