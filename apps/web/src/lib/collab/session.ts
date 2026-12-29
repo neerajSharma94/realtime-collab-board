@@ -1,5 +1,6 @@
 import { LOCAL_ORIGIN, undoScope } from '@corkloom/shared';
 import { IndexeddbPersistence } from 'y-indexeddb';
+import type { Awareness } from 'y-protocols/awareness';
 import { WebsocketProvider } from 'y-websocket';
 import * as Y from 'yjs';
 
@@ -38,6 +39,26 @@ export interface SessionSnapshot {
 
 const wsBase = () => `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/boards`;
 
+/** The part of the y-websocket provider API a session relies on. */
+export interface SyncProvider {
+  readonly awareness: Awareness;
+  on(event: 'status', handler: (event: { status: string }) => void): void;
+  on(event: 'sync', handler: (synced: boolean) => void): void;
+  on(event: 'connection-close', handler: (event: CloseEvent | null) => void): void;
+  connect(): void;
+  disconnect(): void;
+  destroy(): void;
+}
+
+type SyncProviderFactory = (boardId: string, doc: Y.Doc) => SyncProvider;
+
+let createProvider: SyncProviderFactory = (boardId, doc) => new WebsocketProvider(wsBase(), boardId, doc, { maxBackoffTime: 5000 });
+
+/** Swap the transport (the static demo build syncs tabs over BroadcastChannel instead of a server). */
+export function setSyncProviderFactory(factory: SyncProviderFactory): void {
+  createProvider = factory;
+}
+
 /**
  * Owns the CRDT document for one board and its three replicas:
  * memory (Y.Doc) <-> IndexedDB (offline persistence) <-> server (WebSocket).
@@ -48,7 +69,7 @@ const wsBase = () => `${location.protocol === 'https:' ? 'wss' : 'ws'}://${locat
  */
 export class BoardSession {
   readonly doc = new Y.Doc();
-  readonly provider: WebsocketProvider;
+  readonly provider: SyncProvider;
   readonly idb: IndexeddbPersistence;
   readonly undo: Y.UndoManager;
   private snapshot: SessionSnapshot = { status: 'connecting', ready: false, synced: false, offlineEdits: false, closeCode: null };
@@ -61,7 +82,7 @@ export class BoardSession {
     user: PresenceUser,
   ) {
     this.idb = new IndexeddbPersistence(`corkloom:${boardId}`, this.doc);
-    this.provider = new WebsocketProvider(wsBase(), boardId, this.doc, { maxBackoffTime: 5000 });
+    this.provider = createProvider(boardId, this.doc);
     this.undo = new Y.UndoManager(undoScope(this.doc), { trackedOrigins: new Set([LOCAL_ORIGIN]), captureTimeout: 400 });
     this.provider.awareness.setLocalState({ user } satisfies PresenceState);
 
