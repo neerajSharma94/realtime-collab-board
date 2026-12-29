@@ -12,6 +12,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@corkloom/shared": "*",
     "@fastify/cookie": "^11.1.6",
     "@fastify/rate-limit": "^11.3.1",
     "@node-rs/argon2": "^2.2.2",
