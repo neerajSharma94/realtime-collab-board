@@ -137,6 +137,15 @@ test.describe('with simulated teammates', () => {
     await page.getByRole('switch').click();
     await expect(presence.getByRole('button', { name: /Follow Leo Okafor/ })).toBeHidden();
   });
+
+  test('a read-only viewer still sees them working live', async ({ page, errors: _ }) => {
+    await openLaunch(page);
+    await page.getByRole('button', { name: 'Switch demo person' }).click();
+    await page.getByRole('menuitem', { name: /Sam Rivera/ }).click();
+    await expectLive(page);
+    await expect(page.getByText('You’re viewing this board read-only')).toBeVisible();
+    await expect(page.getByTestId('presence').getByRole('button', { name: /Follow Mia Tanaka/ })).toBeVisible({ timeout: 15_000 });
+  });
 });
 
 test('switching to the viewer makes boards read-only, and reset restores the sample data', async ({ page, errors: _ }) => {

@@ -53,12 +53,10 @@ export class BroadcastPeer {
       encoding.writeVarUint(enc, MESSAGE_SYNC);
       syncProtocol.writeSyncStep1(enc, this.doc);
     });
-    if (!this.opts.readOnly) {
-      this.send((enc) => {
-        encoding.writeVarUint(enc, MESSAGE_SYNC);
-        syncProtocol.writeSyncStep2(enc, this.doc);
-      });
-    }
+    this.send((enc) => {
+      encoding.writeVarUint(enc, MESSAGE_SYNC);
+      syncProtocol.writeSyncStep2(enc, this.doc);
+    });
     this.send((enc) => encoding.writeVarUint(enc, MESSAGE_QUERY_AWARENESS));
     this.sendOwnAwareness();
   }
@@ -105,8 +103,9 @@ export class BroadcastPeer {
         encoding.writeVarUint(enc, MESSAGE_SYNC);
         const type = syncProtocol.readSyncMessage(decoder, enc, this.doc, this);
         if (type === syncProtocol.messageYjsSyncStep2) this.opts.onSyncStep2?.();
-        // A SyncStep1 from a peer produces our SyncStep2 reply.
-        if (encoding.length(enc) > 1 && !this.opts.readOnly) this.bc?.postMessage(encoding.toUint8Array(enc));
+        // A SyncStep1 from a peer produces our SyncStep2 reply (viewers answer too,
+        // so a newly joined peer gets the board; their own edits never leave the tab).
+        if (encoding.length(enc) > 1) this.bc?.postMessage(encoding.toUint8Array(enc));
         break;
       }
       case MESSAGE_AWARENESS:
