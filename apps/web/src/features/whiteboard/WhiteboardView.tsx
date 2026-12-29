@@ -68,6 +68,23 @@ export function WhiteboardView({ active }: { active: boolean }) {
   return store ? <WhiteboardCanvas store={store} active={active} /> : null;
 }
 
+/**
+ * Fit every shape into the viewport. Padding scales with the viewport so
+ * phones aren't left with a postage stamp, and the box avoids the overlaid
+ * toolbars and minimap.
+ */
+function fitContent(store: ShapeStore, w: number, h: number): Camera | null {
+  if (w <= 0 || h <= 0) return null;
+  const b = unionBounds([...store.shapes.values()].map((s) => shapeBounds(s, store.shapes)));
+  if (!b) return null;
+  const pad = Math.round(Math.min(96, Math.max(20, Math.min(w, h) * 0.07)));
+  // Chrome that covers the canvas: tool dock (left), minimap (bottom right),
+  // or the bottom toolbar on phones.
+  const inset = w >= 640 ? { left: 64, right: 120, bottom: 70 } : { left: 0, right: 0, bottom: 72 };
+  const c = fitBounds(b, w - inset.left - inset.right, h - inset.bottom, pad);
+  return { ...c, x: c.x - inset.left / c.zoom };
+}
+
 function WhiteboardCanvas({ store, active }: { store: ShapeStore; active: boolean }) {
   const { session, canEdit, me, following, setFollowing, boardId } = useBoard();
   const doc = session.doc;
@@ -238,6 +255,16 @@ function WhiteboardCanvas({ store, active }: { store: ShapeStore; active: boolea
 
   // Restore the camera for this board, or fit the content on first visit.
   const initialised = useRef(false);
+  // First visit before the doc has loaded: fit once the shapes arrive.
+  const pendingFit = useRef(false);
+  useEffect(() => {
+    if (!pendingFit.current || store.shapes.size === 0) return;
+    const fitted = fitContent(store, size.current.w, size.current.h);
+    if (fitted) {
+      pendingFit.current = false;
+      setCamera(fitted);
+    }
+  }, [storeVersion, store, setCamera]);
   useLayoutEffect(() => {
     const el = containerRef.current;
     const canvas = canvasRef.current;
@@ -256,8 +283,9 @@ function WhiteboardCanvas({ store, active }: { store: ShapeStore; active: boolea
         const saved = localStorage.getItem(camKey);
         if (saved) cam.current = JSON.parse(saved) as Camera;
         else {
-          const b = unionBounds([...store.shapes.values()].map((s) => shapeBounds(s, store.shapes)));
-          if (b) cam.current = fitBounds(b, rect.width, rect.height, 96);
+          const fitted = fitContent(store, rect.width, rect.height);
+          if (fitted) cam.current = fitted;
+          else pendingFit.current = true;
         }
         setCameraState(cam.current);
       }
@@ -290,8 +318,7 @@ function WhiteboardCanvas({ store, active }: { store: ShapeStore; active: boolea
 
   const zoomBy = (factor: number) => setCamera(zoomAt(cam.current, { x: size.current.w / 2, y: size.current.h / 2 }, factor));
   const fit = useCallback(() => {
-    const b = unionBounds([...store.shapes.values()].map((s) => shapeBounds(s, store.shapes)));
-    setCamera(b ? fitBounds(b, size.current.w, size.current.h, 96) : { x: -size.current.w / 2, y: -size.current.h / 2, zoom: 1 });
+    setCamera(fitContent(store, size.current.w, size.current.h) ?? { x: -size.current.w / 2, y: -size.current.h / 2, zoom: 1 });
   }, [setCamera, store]);
 
   // ------------------------------------------------------------- helpers

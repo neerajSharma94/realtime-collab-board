@@ -72,7 +72,7 @@ function CardDetails({ cardId, onClose }: { cardId: string; onClose: () => void 
   const members = useBoardMembers(boardId);
   const memberMap = useMemo(() => new Map((members.data?.members ?? []).map((m) => [m.userId, m])), [members.data]);
   const peers = useRemotePeers(session.awareness).filter((p) => p.state.cardId === cardId);
-  const [tab, setTab] = useState<'write' | 'preview'>(canEdit ? 'write' : 'preview');
+  const [tab, setTab] = useState<'write' | 'preview'>(() => (canEdit && (ytext?.length ?? 0) === 0 ? 'write' : 'preview'));
   const [title, setTitle] = useState(card?.title ?? '');
   const focused = useRef(false);
 

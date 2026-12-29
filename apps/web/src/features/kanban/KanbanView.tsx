@@ -209,7 +209,7 @@ function Column({
       data-testid="column"
       className={cn('flex max-h-full w-[290px] shrink-0 flex-col rounded-panel bg-linen-deep/70 ring-1 ring-line/70 transition', isOver && 'ring-2 ring-thread/40')}
     >
-      <header className="flex items-center gap-2 px-3 pb-2 pt-3">
+      <header className="flex items-center gap-2 px-3 pt-3">
         <span className="size-2.5 shrink-0 rounded-full" style={{ background: column.color }} />
         {editing ? (
           <input
@@ -276,7 +276,7 @@ function Column({
           </Menu>
         )}
       </header>
-      <div ref={setNodeRef} className="min-h-12 flex-1 space-y-2 overflow-y-auto px-2 pb-2 scroll-thin">
+      <div ref={setNodeRef} className="min-h-12 flex-1 space-y-2 overflow-y-auto px-2 pt-2.5 pb-2 scroll-thin">
         <SortableContext id={column.id} items={cardIds} strategy={verticalListSortingStrategy}>
           {cardIds.map((id) => {
             const card = cardMap.get(id);
