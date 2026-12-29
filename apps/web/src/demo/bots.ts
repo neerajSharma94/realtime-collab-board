@@ -257,7 +257,8 @@ class Bot {
 
   private async dragShape(): Promise<void> {
     const avoid = this.busyByOthers().shapes;
-    const movable = getShapes(this.doc).filter((s) => ['sticky', 'rect', 'ellipse', 'diamond'].includes(s.type) && !avoid.has(s.id));
+    // Only sticky notes: shuffling the flow-chart boxes would leave the diagram messy.
+    const movable = getShapes(this.doc).filter((s) => s.type === 'sticky' && !avoid.has(s.id));
     const own = movable.filter((s) => s.createdBy === this.user.id);
     const shape = (Math.random() < 0.6 && pick(own)) || pick(movable);
     if (!shape) return;
