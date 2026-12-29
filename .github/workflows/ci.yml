@@ -113,6 +113,27 @@ jobs:
             test-results/
           retention-days: 7
 
+  demo:
+    name: Static demo smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:demo
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report-demo
+          path: |
+            playwright-report-demo/
+            test-results-demo/
+          retention-days: 7
+
   docker:
     name: Docker images
     runs-on: ubuntu-latest
