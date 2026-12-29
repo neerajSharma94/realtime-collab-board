@@ -12,3 +12,4 @@ export * from './doc/whiteboard.js';
 export * from './doc/restore.js';
 export * from './doc/export.js';
 export * from './doc/templates.js';
+export * from './doc/activity.js';
