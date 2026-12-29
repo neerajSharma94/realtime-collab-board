@@ -15,7 +15,7 @@
   "scripts": {
     "dev": "npm run dev --workspace @corkloom/server & npm run dev --workspace @corkloom/web",
     "build": "npm run build --workspaces --if-present",
-    "typecheck": "npm run typecheck --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present && tsc -p e2e/tsconfig.json",
     "lint": "eslint .",
     "test": "npm run test --workspaces --if-present",
     "test:unit": "npm run test --workspace @corkloom/shared",
