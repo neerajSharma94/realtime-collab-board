@@ -4,7 +4,7 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['**/dist/**', '**/node_modules/**', 'playwright-report/**', 'test-results/**', '**/*.config.js'] },
+  { ignores: ['**/dist/**', '**/dist-demo/**', '**/node_modules/**', 'playwright-report*/**', 'test-results*/**', '**/*.config.js'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

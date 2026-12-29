@@ -10,6 +10,8 @@ const CI = !!process.env.CI;
  */
 export default defineConfig({
   testDir: './e2e',
+  // The static demo has its own config (playwright.demo.config.ts).
+  testIgnore: ['demo/**'],
   fullyParallel: false,
   workers: 1,
   forbidOnly: CI,
