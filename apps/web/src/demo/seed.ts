@@ -18,17 +18,7 @@ import {
 import * as Y from 'yjs';
 import { createVersion } from './backend';
 import { type DbBoard, type DemoDb, hashPassword, saveSeed, uuid, writeDb } from './db';
-
-/** Fixed ids so links to the demo boards stay valid across resets. */
-export const DEMO_IDS = {
-  workspace: '3f6c1a52-8d4e-4b7a-9e21-6a0d5c8b7f13',
-  sandbox: '9b2e7d40-1c5f-4a86-b3d9-2e8f6a1c0d57',
-  boards: {
-    launch: 'e4a1c9d2-6b3f-4e8a-a5c7-1d2b3c4e5f60',
-    roadmap: '7c5d2e1f-9a8b-4c3d-8e7f-0a1b2c3d4e5f',
-    retro: 'b8f3a2c1-4d5e-4f60-9a7b-8c9d0e1f2a3b',
-  },
-} as const;
+import { DEMO_IDS } from './ids';
 
 const ago = (ms: number) => new Date(Date.now() - ms).toISOString();
 const HOUR = 3_600_000;

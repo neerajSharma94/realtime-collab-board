@@ -1,6 +1,9 @@
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { type Plugin, defineConfig } from 'vite';
+import { STATIC_ROUTES } from './src/demo/ids';
 
 const api = process.env.CORKLOOM_API ?? 'http://localhost:8300';
 const proxy = {
@@ -14,9 +17,26 @@ const proxy = {
  */
 const demo = process.env.VITE_DEMO === '1';
 
+/** Demo build: copy index.html to the seeded routes so GitHub Pages answers deep links with a 200. */
+function staticRoutes(): Plugin {
+  return {
+    name: 'corkloom-demo-static-routes',
+    apply: 'build',
+    writeBundle({ dir }) {
+      if (!dir) return;
+      const html = readFileSync(join(dir, 'index.html'), 'utf8');
+      for (const route of STATIC_ROUTES) {
+        const file = join(dir, `${route}.html`);
+        mkdirSync(dirname(file), { recursive: true });
+        writeFileSync(file, html);
+      }
+    },
+  };
+}
+
 export default defineConfig({
   base: demo ? '/realtime-collab-board/' : '/',
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), ...(demo ? [staticRoutes()] : [])],
   server: {
     port: 3300,
     strictPort: true,
