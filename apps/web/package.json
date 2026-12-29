@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:demo": "VITE_DEMO=1 vite build",
     "preview": "vite preview",
+    "preview:demo": "VITE_DEMO=1 vite preview",
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {

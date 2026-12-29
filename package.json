@@ -15,12 +15,14 @@
   "scripts": {
     "dev": "npm run dev --workspace @corkloom/server & npm run dev --workspace @corkloom/web",
     "build": "npm run build --workspaces --if-present",
+    "build:demo": "npm run build:demo --workspace @corkloom/web",
     "typecheck": "npm run typecheck --workspaces --if-present && tsc -p e2e/tsconfig.json",
     "lint": "eslint .",
     "test": "npm run test --workspaces --if-present",
     "test:unit": "npm run test --workspace @corkloom/shared",
     "test:integration": "npm run test --workspace @corkloom/server",
     "test:e2e": "playwright test",
+    "test:demo": "playwright test -c playwright.demo.config.ts",
     "db:up": "docker compose up -d postgres redis",
     "db:down": "docker compose down",
     "seed": "npm run seed --workspace @corkloom/server"

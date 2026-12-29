@@ -1,5 +1,6 @@
 node_modules/
 dist/
+dist-demo/
 coverage/
 .env
 .env.local
@@ -7,6 +8,8 @@ coverage/
 .DS_Store
 playwright-report/
 test-results/
+playwright-report-demo/
+test-results-demo/
 blob-report/
 .vite/
 *.tsbuildinfo
