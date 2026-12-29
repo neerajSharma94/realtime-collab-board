@@ -1,6 +1,6 @@
 import { addCard, addShape, getCardsByColumn, getColumns, getShapes } from '@corkloom/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import * as Y from 'yjs';
+import type * as Y from 'yjs';
 import { type TestServer, canonical, connect, resetDatabase, setupBoard, sleep, startServer, synced, waitFor } from './helpers.js';
 
 let one: TestServer;
